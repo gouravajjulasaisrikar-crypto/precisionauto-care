@@ -17,7 +17,8 @@ let authState = {
     username: sessionStorage.getItem('pa_username') || localStorage.getItem('pa_username') || '',
     role: sessionStorage.getItem('pa_role') || localStorage.getItem('pa_role') || '',
     fullName: sessionStorage.getItem('pa_fullname') || localStorage.getItem('pa_fullname') || '',
-    email: sessionStorage.getItem('pa_email') || localStorage.getItem('pa_email') || ''
+    email: sessionStorage.getItem('pa_email') || localStorage.getItem('pa_email') || '',
+    bayId: sessionStorage.getItem('pa_bay_id') || localStorage.getItem('pa_bay_id') || ''
 };
 
 // DOM Content Loaded
@@ -99,11 +100,23 @@ function initAuthUI() {
         if (appDashboard) appDashboard.style.display = 'flex';
 
         if (nameEl) nameEl.textContent = authState.fullName || authState.username;
-        if (roleEl) roleEl.textContent = authState.role;
+        if (roleEl) {
+            if (authState.role === 'ROLE_TECHNICIAN') {
+                roleEl.textContent = `TECHNICIAN • ${authState.bayId || 'BAY-1'}`;
+            } else {
+                roleEl.textContent = authState.role;
+            }
+        }
         if (tokenBox) tokenBox.value = authState.token;
         if (subEl) subEl.textContent = authState.username;
         if (idEl) idEl.textContent = authState.userId;
-        if (rolePill) rolePill.textContent = authState.role;
+        if (rolePill) {
+            if (authState.role === 'ROLE_TECHNICIAN') {
+                rolePill.textContent = `ROLE_TECHNICIAN (${authState.bayId || 'BAY-1'})`;
+            } else {
+                rolePill.textContent = authState.role;
+            }
+        }
         if (emailEl) emailEl.textContent = authState.email || `${authState.username}@precisionauto.com`;
 
         // Apply strict Role-Based Access Control
@@ -349,26 +362,47 @@ let failedLoginAttempts = 0;
 let lockoutTimerInterval = null;
 let isTokenMasked = false;
 
+// Dedicated 3-Bay Technician Roster (Strictly pre-configured to physical bays)
+const REQUIRED_TECHNICIANS = [
+    { id: 4, email: 'alex@precisionauto.com', password: 'tech123', fullName: 'Alex Mercer (Bay 1 Master Tech)', role: 'ROLE_TECHNICIAN', bayId: 'BAY-1', status: 'ACTIVE' },
+    { id: 5, email: 'marcus@precisionauto.com', password: 'tech123', fullName: 'Marcus Vance (Bay 2 Sr. Tech)', role: 'ROLE_TECHNICIAN', bayId: 'BAY-2', status: 'ACTIVE' },
+    { id: 6, email: 'david@precisionauto.com', password: 'tech123', fullName: 'David Chen (Bay 3 Diagnostics)', role: 'ROLE_TECHNICIAN', bayId: 'BAY-3', status: 'ACTIVE' },
+    { id: 7, email: 'technician@precisionauto.com', password: 'tech123', fullName: 'Alex Mercer (Bay 1 Master Tech)', role: 'ROLE_TECHNICIAN', bayId: 'BAY-1', status: 'ACTIVE' }
+];
+
 // Persistent User Database (Stored in localStorage)
 function getUserDatabase() {
+    let users = [];
     try {
         const stored = localStorage.getItem('pa_user_database');
         if (stored) {
             const parsed = JSON.parse(stored);
             if (Array.isArray(parsed) && parsed.length > 0) {
-                return parsed.map(u => ({ ...u, status: u.status || 'ACTIVE' }));
+                users = parsed.map(u => ({ ...u, status: u.status || 'ACTIVE' }));
             }
         }
     } catch (e) {}
 
-    const defaultDb = [
-        { id: 1, email: 'admin@precisionauto.com', password: 'admin123', fullName: 'System Administrator', role: 'ROLE_ADMIN', status: 'ACTIVE' },
-        { id: 2, email: 'gouravajjulasaisrikar@gmail.com', password: 'admin123', fullName: 'Sai Srikar (Admin)', role: 'ROLE_ADMIN', status: 'ACTIVE' },
-        { id: 3, email: 'customer@precisionauto.com', password: 'cust123', fullName: 'Customer', role: 'ROLE_CUSTOMER', status: 'ACTIVE' },
-        { id: 4, email: 'technician@precisionauto.com', password: 'tech123', fullName: 'Technician', role: 'ROLE_TECHNICIAN', status: 'ACTIVE' }
-    ];
-    localStorage.setItem('pa_user_database', JSON.stringify(defaultDb));
-    return defaultDb;
+    if (users.length === 0) {
+        users = [
+            { id: 1, email: 'admin@precisionauto.com', password: 'admin123', fullName: 'System Administrator', role: 'ROLE_ADMIN', status: 'ACTIVE' },
+            { id: 2, email: 'gouravajjulasaisrikar@gmail.com', password: 'admin123', fullName: 'Sai Srikar (Admin)', role: 'ROLE_ADMIN', status: 'ACTIVE' },
+            { id: 3, email: 'customer@precisionauto.com', password: 'cust123', fullName: 'Customer', role: 'ROLE_CUSTOMER', status: 'ACTIVE' }
+        ];
+    }
+
+    // Always guarantee the 3 certified bay technicians exist in directory
+    REQUIRED_TECHNICIANS.forEach(reqTech => {
+        const existingIdx = users.findIndex(u => u.email.toLowerCase() === reqTech.email.toLowerCase());
+        if (existingIdx >= 0) {
+            users[existingIdx] = { ...users[existingIdx], ...reqTech };
+        } else {
+            users.push(reqTech);
+        }
+    });
+
+    localStorage.setItem('pa_user_database', JSON.stringify(users));
+    return users;
 }
 
 function saveUserToDatabase(user) {
@@ -395,11 +429,13 @@ function selectRolePortal(role) {
     const tabsBar = document.getElementById('auth-tabs-bar');
     const signinFooter = document.getElementById('signin-switch-footer');
     const signinEmail = document.getElementById('signin-email');
+    const techBaySelector = document.getElementById('technician-bay-selector');
 
     if (roleView) roleView.style.display = 'none';
     if (authView) authView.style.display = 'block';
 
     if (role === 'ROLE_CUSTOMER') {
+        if (techBaySelector) techBaySelector.style.display = 'none';
         if (activeText) activeText.textContent = 'Customer Portal';
         if (titleEl) titleEl.textContent = 'Customer Portal';
         if (descEl) descEl.textContent = 'Manage vehicle diagnostics, service bookings, and invoices';
@@ -411,19 +447,24 @@ function selectRolePortal(role) {
         if (signinFooter) signinFooter.style.display = 'flex';
         if (signinEmail) signinEmail.placeholder = 'Enter your customer email (e.g. personal@gmail.com)...';
         switchAuthTab('signin');
+        populateSavedCredentials(role);
     } else if (role === 'ROLE_TECHNICIAN') {
-        if (activeText) activeText.textContent = 'Technician Engineering Portal';
+        if (techBaySelector) techBaySelector.style.display = 'block';
+        if (activeText) activeText.textContent = 'Technician Engineering Portal (3 Bays)';
         if (titleEl) titleEl.textContent = 'Workshop Engineering Portal';
-        if (descEl) descEl.textContent = 'Vehicle diagnostics queue, repairs execution, and job completion';
+        if (descEl) descEl.textContent = 'Dedicated physical bays queue, diagnostics logging, and job completion';
         if (iconWrap) {
             iconWrap.className = 'auth-icon-wrap role-card-technician';
             iconWrap.innerHTML = '<svg class="svg-icon lg" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>';
         }
-        if (tabsBar) tabsBar.style.display = 'flex';
-        if (signinFooter) signinFooter.style.display = 'flex';
-        if (signinEmail) signinEmail.placeholder = 'Enter your technician email (e.g. tech@gmail.com)...';
+        // Exclusively 3 assigned bay technicians - no external registration
+        if (tabsBar) tabsBar.style.display = 'none';
+        if (signinFooter) signinFooter.style.display = 'none';
         switchAuthTab('signin');
+        // Pre-select Bay 1 by default, requiring technician to type password
+        selectTechnicianBay('BAY-1');
     } else if (role === 'ROLE_ADMIN') {
+        if (techBaySelector) techBaySelector.style.display = 'none';
         if (activeText) activeText.textContent = 'Enterprise Admin Command';
         if (titleEl) titleEl.textContent = 'Enterprise Admin Command';
         if (descEl) descEl.textContent = 'System superuser authentication for Eureka mesh and system governance';
@@ -436,10 +477,36 @@ function selectRolePortal(role) {
         if (signinFooter) signinFooter.style.display = 'none';
         if (signinEmail) signinEmail.placeholder = 'Enter admin email (e.g. gouravajjulasaisrikar@gmail.com)...';
         switchAuthTab('signin');
+        populateSavedCredentials(role);
+    }
+}
+
+// Select one of the 3 dedicated bay technicians
+function selectTechnicianBay(bayId) {
+    document.querySelectorAll('.tech-bay-card').forEach(el => el.classList.remove('active'));
+    const card = document.getElementById(`bay-card-${bayId}`);
+    if (card) card.classList.add('active');
+
+    const emailInput = document.getElementById('signin-email');
+    const passInput = document.getElementById('signin-password');
+    if (!emailInput || !passInput) return;
+
+    let email = 'alex@precisionauto.com';
+    let techName = 'Alex Mercer (Bay 1 Master Tech)';
+
+    if (bayId === 'BAY-2') {
+        email = 'marcus@precisionauto.com';
+        techName = 'Marcus Vance (Bay 2 Sr. Tech)';
+    } else if (bayId === 'BAY-3') {
+        email = 'david@precisionauto.com';
+        techName = 'David Chen (Bay 3 Diagnostics)';
     }
 
-    // Auto-populate saved credentials from database / localStorage
-    populateSavedCredentials(role);
+    emailInput.value = email;
+    passInput.value = ''; // Leave password empty so technician types their password
+    passInput.placeholder = `Type password for ${techName} (tech123)...`;
+    passInput.focus();
+    generateSignInCaptcha();
 }
 
 // Auto-populate remembered credentials for instant 1-click access
@@ -465,26 +532,16 @@ function populateSavedCredentials(role) {
             emailInput.value = target.email;
             passInput.value = target.password;
         }
-    } else if (role === 'ROLE_TECHNICIAN') {
-        const savedEmail = localStorage.getItem('pa_saved_technician_email');
-        const savedPass = localStorage.getItem('pa_saved_technician_pass');
-        if (savedEmail && savedPass) {
-            emailInput.value = savedEmail;
-            passInput.value = savedPass;
-        } else {
-            const techs = db.filter(u => u.role === 'ROLE_TECHNICIAN');
-            const target = techs[techs.length - 1] || { email: 'technician@precisionauto.com', password: 'tech123' };
-            emailInput.value = target.email;
-            passInput.value = target.password;
-        }
     }
 }
 
 function backToRoleSelection() {
     const roleView = document.getElementById('role-selection-view');
     const authView = document.getElementById('role-auth-view');
+    const techBaySelector = document.getElementById('technician-bay-selector');
     if (roleView) roleView.style.display = 'block';
     if (authView) authView.style.display = 'none';
+    if (techBaySelector) techBaySelector.style.display = 'none';
 
     const signupForm = document.getElementById('auth-signup-form');
     if (signupForm) signupForm.reset();
@@ -1142,7 +1199,18 @@ function handleFailedLoginAttempt(errorMsg) {
 }
 
 function setSession(token, userId, username, role, fullName, email) {
-    authState = { token, userId, username, role, fullName, email };
+    let bayId = '';
+    if (role === 'ROLE_TECHNICIAN') {
+        const lowerEmail = (email || '').toLowerCase();
+        if (lowerEmail.includes('marcus')) bayId = 'BAY-2';
+        else if (lowerEmail.includes('david')) bayId = 'BAY-3';
+        else bayId = 'BAY-1';
+    }
+    authState = { token, userId, username, role, fullName, email, bayId };
+    if (bayId) {
+        sessionStorage.setItem('pa_bay_id', bayId);
+        localStorage.setItem('pa_bay_id', bayId);
+    }
     sessionStorage.setItem('pa_jwt_token', token);
     sessionStorage.setItem('pa_user_id', userId);
     sessionStorage.setItem('pa_username', username);
@@ -1160,19 +1228,21 @@ function setSession(token, userId, username, role, fullName, email) {
 
 // User Sign Out: Safely cleans session while preserving user accounts & saved credentials in database
 function logout() {
-    authState = { token: '', userId: '', username: '', role: '', fullName: '', email: '' };
+    authState = { token: '', userId: '', username: '', role: '', fullName: '', email: '', bayId: '' };
     sessionStorage.removeItem('pa_jwt_token');
     sessionStorage.removeItem('pa_user_id');
     sessionStorage.removeItem('pa_username');
     sessionStorage.removeItem('pa_role');
     sessionStorage.removeItem('pa_fullname');
     sessionStorage.removeItem('pa_email');
+    sessionStorage.removeItem('pa_bay_id');
     localStorage.removeItem('pa_jwt_token');
     localStorage.removeItem('pa_user_id');
     localStorage.removeItem('pa_username');
     localStorage.removeItem('pa_role');
     localStorage.removeItem('pa_fullname');
     localStorage.removeItem('pa_email');
+    localStorage.removeItem('pa_bay_id');
 
     const loginScreen = document.getElementById('login-screen');
     const appDashboard = document.getElementById('app-dashboard');
@@ -1455,12 +1525,14 @@ function renderBookings(list) {
             'BAY-4': 'Alex Mercer (Master Tech)'
         };
         const assignedTech = b.technicianName || techMap[b.bayId] || 'Alex Mercer (Lead Tech)';
+        const isMyBay = (authState.role === 'ROLE_TECHNICIAN' && authState.bayId === b.bayId);
+        const myBayBadge = isMyBay ? ' <span class="badge-tag success" style="font-size: 0.68rem; margin-left: 0.35rem;">Your Bay</span>' : '';
 
         tr.innerHTML = `
             <td><strong>#${b.bookingId || b.id}</strong></td>
             <td><strong style="color: #fff;">${b.vehicleId}</strong></td>
             <td>${b.serviceDate}</td>
-            <td><span class="badge-tag bay">${b.bayId}</span></td>
+            <td><span class="badge-tag bay">${b.bayId}</span>${myBayBadge}</td>
             <td><span class="badge-tag info" style="font-size: 0.78rem; display: inline-flex; align-items: center; gap: 0.35rem;"><svg class="svg-icon xs" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> ${assignedTech}</span></td>
             <td>${b.serviceType}</td>
             <td><span class="badge-tag ${statusClass}">${b.status}</span></td>
@@ -1567,7 +1639,17 @@ function openCompleteModal(bookingId, vehicleId) {
     document.getElementById('modal-booking-id').value = bookingId;
     const vInput = document.getElementById('modal-vehicle-id');
     if (vInput) vInput.value = vehicleId || 'FLT-101';
-    document.getElementById('modal-details').value = `Comprehensive diagnostic and overhaul completed for ${vehicleId || 'vehicle'}.`;
+    
+    const techInput = document.getElementById('modal-tech-id');
+    if (techInput) {
+        let techId = 4;
+        if (authState.bayId === 'BAY-2' || (authState.email && authState.email.includes('marcus'))) techId = 5;
+        else if (authState.bayId === 'BAY-3' || (authState.email && authState.email.includes('david'))) techId = 6;
+        techInput.value = techId;
+    }
+
+    const techName = authState.fullName || 'Lead Technician';
+    document.getElementById('modal-details').value = `Comprehensive diagnostic and overhaul completed for ${vehicleId || 'vehicle'} by ${techName}.`;
     updateCostPreview();
     document.getElementById('complete-modal').classList.add('active');
 }
