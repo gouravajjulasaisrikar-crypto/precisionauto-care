@@ -138,31 +138,39 @@
 
                     <!-- TAB CONTENT 1: SIGN IN FORM -->
                     <form id="auth-signin-form" class="form-layout" onsubmit="handleAuthSignIn(event)">
-                        <!-- TECHNICIAN 3-BAY WORKBENCH SELECTOR (Exclusively 3 Dedicated Bay Techs) -->
+                        <!-- TECHNICIAN ROSTER SELECTOR (5 Dedicated Technicians per Bay, 15 Total) -->
                         <div id="technician-bay-selector" style="display: none; margin-bottom: 1.25rem;">
                             <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.6rem;">
                                 <label style="font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #34d399; display: flex; align-items: center; gap: 0.4rem; margin: 0;">
                                     <svg class="svg-icon xs" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
                                     <span>Select Service Bay &amp; Assigned Technician:</span>
                                 </label>
-                                <span style="font-size: 0.72rem; color: #34d399; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.3); padding: 0.15rem 0.55rem; border-radius: 999px;">3 Certified Bays</span>
+                                <span style="font-size: 0.72rem; color: #34d399; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.3); padding: 0.15rem 0.55rem; border-radius: 999px;">5 Techs / Bay (15 Total)</span>
                             </div>
-                            <div class="tech-bay-grid" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.65rem;">
-                                <div class="tech-bay-card active" id="bay-card-BAY-1" onclick="selectTechnicianBay('BAY-1')">
-                                    <div class="bay-card-badge">BAY-1</div>
-                                    <div class="bay-card-name">Alex Mercer</div>
-                                    <div class="bay-card-specialty">Master Tech</div>
+
+                            <!-- Step 1: Bay Station Tabs -->
+                            <div class="tech-bay-tabs-row">
+                                <div class="tech-bay-tab-btn active" id="tab-bay-BAY-1" onclick="switchTechnicianBayTab('BAY-1')">
+                                    <strong>BAY-1: Hydraulics</strong>
+                                    <span>5 Certified Techs</span>
                                 </div>
-                                <div class="tech-bay-card" id="bay-card-BAY-2" onclick="selectTechnicianBay('BAY-2')">
-                                    <div class="bay-card-badge">BAY-2</div>
-                                    <div class="bay-card-name">Marcus Vance</div>
-                                    <div class="bay-card-specialty">Sr. Tech (Powertrain)</div>
+                                <div class="tech-bay-tab-btn" id="tab-bay-BAY-2" onclick="switchTechnicianBayTab('BAY-2')">
+                                    <strong>BAY-2: Powertrain</strong>
+                                    <span>5 Certified Techs</span>
                                 </div>
-                                <div class="tech-bay-card" id="bay-card-BAY-3" onclick="selectTechnicianBay('BAY-3')">
-                                    <div class="bay-card-badge">BAY-3</div>
-                                    <div class="bay-card-name">David Chen</div>
-                                    <div class="bay-card-specialty">Diagnostics Specialist</div>
+                                <div class="tech-bay-tab-btn" id="tab-bay-BAY-3" onclick="switchTechnicianBayTab('BAY-3')">
+                                    <strong>BAY-3: Diagnostics</strong>
+                                    <span>5 Certified Techs</span>
                                 </div>
+                            </div>
+
+                            <!-- Step 2: Bay Technician Members Cards -->
+                            <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.35rem; display: flex; align-items: center; justify-content: space-between;">
+                                <span>Click technician profile to sign in:</span>
+                                <span id="active-bay-label" style="color: #38bdf8; font-weight: 600;">BAY-1 Hydraulic Crew (5 Techs)</span>
+                            </div>
+                            <div id="tech-members-container" class="tech-members-list">
+                                <!-- Populated dynamically by switchTechnicianBayTab -->
                             </div>
                         </div>
 

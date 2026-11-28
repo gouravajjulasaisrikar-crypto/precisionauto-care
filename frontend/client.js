@@ -362,12 +362,29 @@ let failedLoginAttempts = 0;
 let lockoutTimerInterval = null;
 let isTokenMasked = false;
 
-// Dedicated 3-Bay Technician Roster (Strictly pre-configured to physical bays)
+// Master Certified Technician Roster: 5 Dedicated Technicians per Physical Bay (15 Total)
 const REQUIRED_TECHNICIANS = [
-    { id: 4, email: 'alex@precisionauto.com', password: 'tech123', fullName: 'Alex Mercer (Bay 1 Master Tech)', role: 'ROLE_TECHNICIAN', bayId: 'BAY-1', status: 'ACTIVE' },
-    { id: 5, email: 'marcus@precisionauto.com', password: 'tech123', fullName: 'Marcus Vance (Bay 2 Sr. Tech)', role: 'ROLE_TECHNICIAN', bayId: 'BAY-2', status: 'ACTIVE' },
-    { id: 6, email: 'david@precisionauto.com', password: 'tech123', fullName: 'David Chen (Bay 3 Diagnostics)', role: 'ROLE_TECHNICIAN', bayId: 'BAY-3', status: 'ACTIVE' },
-    { id: 7, email: 'technician@precisionauto.com', password: 'tech123', fullName: 'Alex Mercer (Bay 1 Master Tech)', role: 'ROLE_TECHNICIAN', bayId: 'BAY-1', status: 'ACTIVE' }
+    // BAY-1 (Heavy Hydraulic & Chassis Bay - 5 Technicians)
+    { id: 4, email: 'alex@precisionauto.com', password: 'tech123', fullName: 'Alex Mercer', specialty: 'Master Tech (Lead)', role: 'ROLE_TECHNICIAN', bayId: 'BAY-1', status: 'ACTIVE' },
+    { id: 5, email: 'robert@precisionauto.com', password: 'tech123', fullName: 'Robert Taylor', specialty: 'Hydraulics Specialist', role: 'ROLE_TECHNICIAN', bayId: 'BAY-1', status: 'ACTIVE' },
+    { id: 6, email: 'ethan@precisionauto.com', password: 'tech123', fullName: 'Ethan Cole', specialty: 'Chassis & Suspension', role: 'ROLE_TECHNICIAN', bayId: 'BAY-1', status: 'ACTIVE' },
+    { id: 7, email: 'liam@precisionauto.com', password: 'tech123', fullName: 'Liam Bennett', specialty: 'Heavy Rigging Tech', role: 'ROLE_TECHNICIAN', bayId: 'BAY-1', status: 'ACTIVE' },
+    { id: 8, email: 'brandon@precisionauto.com', password: 'tech123', fullName: 'Brandon Scott', specialty: 'Wheel Alignment & Brakes', role: 'ROLE_TECHNICIAN', bayId: 'BAY-1', status: 'ACTIVE' },
+    { id: 9, email: 'technician@precisionauto.com', password: 'tech123', fullName: 'Alex Mercer (Bay 1 Alias)', specialty: 'Lead Tech', role: 'ROLE_TECHNICIAN', bayId: 'BAY-1', status: 'ACTIVE' },
+
+    // BAY-2 (Powertrain & Mechanical Bay - 5 Technicians)
+    { id: 10, email: 'marcus@precisionauto.com', password: 'tech123', fullName: 'Marcus Vance', specialty: 'Sr. Tech (Lead)', role: 'ROLE_TECHNICIAN', bayId: 'BAY-2', status: 'ACTIVE' },
+    { id: 11, email: 'lucas@precisionauto.com', password: 'tech123', fullName: 'Lucas Miller', specialty: 'Engine Overhaul Tech', role: 'ROLE_TECHNICIAN', bayId: 'BAY-2', status: 'ACTIVE' },
+    { id: 12, email: 'james@precisionauto.com', password: 'tech123', fullName: 'James Wilson', specialty: 'Transmission Specialist', role: 'ROLE_TECHNICIAN', bayId: 'BAY-2', status: 'ACTIVE' },
+    { id: 13, email: 'ryan@precisionauto.com', password: 'tech123', fullName: 'Ryan Cooper', specialty: 'Brake & Rotor Specialist', role: 'ROLE_TECHNICIAN', bayId: 'BAY-2', status: 'ACTIVE' },
+    { id: 14, email: 'tyler@precisionauto.com', password: 'tech123', fullName: 'Tyler Reed', specialty: 'Fuel & Exhaust Systems', role: 'ROLE_TECHNICIAN', bayId: 'BAY-2', status: 'ACTIVE' },
+
+    // BAY-3 (Diagnostics, Electrical & Hybrid Bay - 5 Technicians)
+    { id: 15, email: 'david@precisionauto.com', password: 'tech123', fullName: 'David Chen', specialty: 'Diagnostics Specialist (Lead)', role: 'ROLE_TECHNICIAN', bayId: 'BAY-3', status: 'ACTIVE' },
+    { id: 16, email: 'kevin@precisionauto.com', password: 'tech123', fullName: 'Kevin Patel', specialty: 'ECU Firmware & Tuning', role: 'ROLE_TECHNICIAN', bayId: 'BAY-3', status: 'ACTIVE' },
+    { id: 17, email: 'samuel@precisionauto.com', password: 'tech123', fullName: 'Samuel Green', specialty: 'Hybrid & EV Battery', role: 'ROLE_TECHNICIAN', bayId: 'BAY-3', status: 'ACTIVE' },
+    { id: 18, email: 'nathan@precisionauto.com', password: 'tech123', fullName: 'Nathan White', specialty: 'Telematics & Sensors', role: 'ROLE_TECHNICIAN', bayId: 'BAY-3', status: 'ACTIVE' },
+    { id: 19, email: 'daniel@precisionauto.com', password: 'tech123', fullName: 'Daniel Brooks', specialty: 'CAN-Bus & Wiring Tech', role: 'ROLE_TECHNICIAN', bayId: 'BAY-3', status: 'ACTIVE' }
 ];
 
 // Persistent User Database (Stored in localStorage)
@@ -391,7 +408,7 @@ function getUserDatabase() {
         ];
     }
 
-    // Always guarantee the 3 certified bay technicians exist in directory
+    // Always guarantee all 15 certified bay technicians exist in directory
     REQUIRED_TECHNICIANS.forEach(reqTech => {
         const existingIdx = users.findIndex(u => u.email.toLowerCase() === reqTech.email.toLowerCase());
         if (existingIdx >= 0) {
@@ -414,6 +431,62 @@ function saveUserToDatabase(user) {
         db.push(user);
     }
     localStorage.setItem('pa_user_database', JSON.stringify(db));
+}
+
+let currentSelectedTechBay = 'BAY-1';
+
+// Switch between Bay 1, Bay 2, and Bay 3 in the Technician Portal login
+function switchTechnicianBayTab(bayId) {
+    currentSelectedTechBay = bayId;
+    document.querySelectorAll('.tech-bay-tab-btn').forEach(btn => btn.classList.remove('active'));
+    const activeTab = document.getElementById(`tab-bay-${bayId}`);
+    if (activeTab) activeTab.classList.add('active');
+
+    const label = document.getElementById('active-bay-label');
+    const bayLabels = {
+        'BAY-1': 'BAY-1 Hydraulic Crew (5 Techs)',
+        'BAY-2': 'BAY-2 Powertrain Crew (5 Techs)',
+        'BAY-3': 'BAY-3 Diagnostics Crew (5 Techs)'
+    };
+    if (label) label.textContent = bayLabels[bayId] || `${bayId} Roster`;
+
+    const container = document.getElementById('tech-members-container');
+    if (!container) return;
+
+    // Filter the 5 technicians for this bay (excluding alias)
+    const bayTechs = REQUIRED_TECHNICIANS.filter(t => t.bayId === bayId && t.email !== 'technician@precisionauto.com');
+
+    container.innerHTML = bayTechs.map((tech, idx) => `
+        <div class="tech-member-card ${idx === 0 ? 'active' : ''}" id="member-card-${tech.id}" onclick="selectSpecificTechnician(${tech.id})">
+            <span class="member-name">${tech.fullName}</span>
+            <span class="member-spec">${tech.specialty}</span>
+        </div>
+    `).join('');
+
+    // Pre-select the first technician for this bay
+    if (bayTechs.length > 0) {
+        selectSpecificTechnician(bayTechs[0].id);
+    }
+}
+
+// Select a specific technician from the crew of 5
+function selectSpecificTechnician(techId) {
+    const tech = REQUIRED_TECHNICIANS.find(t => t.id === techId);
+    if (!tech) return;
+
+    document.querySelectorAll('.tech-member-card').forEach(c => c.classList.remove('active'));
+    const targetCard = document.getElementById(`member-card-${techId}`);
+    if (targetCard) targetCard.classList.add('active');
+
+    const emailInput = document.getElementById('signin-email');
+    const passInput = document.getElementById('signin-password');
+    if (!emailInput || !passInput) return;
+
+    emailInput.value = tech.email;
+    passInput.value = ''; // Require technician to type password
+    passInput.placeholder = `Type password for ${tech.fullName} (tech123)...`;
+    passInput.focus();
+    generateSignInCaptcha();
 }
 
 // Select Role Portal from Initial Screen
@@ -450,19 +523,19 @@ function selectRolePortal(role) {
         populateSavedCredentials(role);
     } else if (role === 'ROLE_TECHNICIAN') {
         if (techBaySelector) techBaySelector.style.display = 'block';
-        if (activeText) activeText.textContent = 'Technician Engineering Portal (3 Bays)';
+        if (activeText) activeText.textContent = 'Technician Engineering Portal (5 Techs / Bay)';
         if (titleEl) titleEl.textContent = 'Workshop Engineering Portal';
         if (descEl) descEl.textContent = 'Dedicated physical bays queue, diagnostics logging, and job completion';
         if (iconWrap) {
             iconWrap.className = 'auth-icon-wrap role-card-technician';
             iconWrap.innerHTML = '<svg class="svg-icon lg" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>';
         }
-        // Exclusively 3 assigned bay technicians - no external registration
+        // Exclusively 5 assigned technicians per bay (15 total) - no external registration
         if (tabsBar) tabsBar.style.display = 'none';
         if (signinFooter) signinFooter.style.display = 'none';
         switchAuthTab('signin');
-        // Pre-select Bay 1 by default, requiring technician to type password
-        selectTechnicianBay('BAY-1');
+        // Render 5 technicians for the active bay (default BAY-1)
+        switchTechnicianBayTab(currentSelectedTechBay || 'BAY-1');
     } else if (role === 'ROLE_ADMIN') {
         if (techBaySelector) techBaySelector.style.display = 'none';
         if (activeText) activeText.textContent = 'Enterprise Admin Command';
@@ -481,32 +554,9 @@ function selectRolePortal(role) {
     }
 }
 
-// Select one of the 3 dedicated bay technicians
+// Select one of the 3 dedicated bay stations
 function selectTechnicianBay(bayId) {
-    document.querySelectorAll('.tech-bay-card').forEach(el => el.classList.remove('active'));
-    const card = document.getElementById(`bay-card-${bayId}`);
-    if (card) card.classList.add('active');
-
-    const emailInput = document.getElementById('signin-email');
-    const passInput = document.getElementById('signin-password');
-    if (!emailInput || !passInput) return;
-
-    let email = 'alex@precisionauto.com';
-    let techName = 'Alex Mercer (Bay 1 Master Tech)';
-
-    if (bayId === 'BAY-2') {
-        email = 'marcus@precisionauto.com';
-        techName = 'Marcus Vance (Bay 2 Sr. Tech)';
-    } else if (bayId === 'BAY-3') {
-        email = 'david@precisionauto.com';
-        techName = 'David Chen (Bay 3 Diagnostics)';
-    }
-
-    emailInput.value = email;
-    passInput.value = ''; // Leave password empty so technician types their password
-    passInput.placeholder = `Type password for ${techName} (tech123)...`;
-    passInput.focus();
-    generateSignInCaptcha();
+    switchTechnicianBayTab(bayId);
 }
 
 // Auto-populate remembered credentials for instant 1-click access
@@ -1201,10 +1251,15 @@ function handleFailedLoginAttempt(errorMsg) {
 function setSession(token, userId, username, role, fullName, email) {
     let bayId = '';
     if (role === 'ROLE_TECHNICIAN') {
-        const lowerEmail = (email || '').toLowerCase();
-        if (lowerEmail.includes('marcus')) bayId = 'BAY-2';
-        else if (lowerEmail.includes('david')) bayId = 'BAY-3';
-        else bayId = 'BAY-1';
+        const found = REQUIRED_TECHNICIANS.find(t => t.email.toLowerCase() === (email || '').toLowerCase());
+        if (found) {
+            bayId = found.bayId;
+        } else {
+            const lowerEmail = (email || '').toLowerCase();
+            if (lowerEmail.includes('marcus') || lowerEmail.includes('lucas') || lowerEmail.includes('james') || lowerEmail.includes('ryan') || lowerEmail.includes('tyler')) bayId = 'BAY-2';
+            else if (lowerEmail.includes('david') || lowerEmail.includes('kevin') || lowerEmail.includes('samuel') || lowerEmail.includes('nathan') || lowerEmail.includes('daniel')) bayId = 'BAY-3';
+            else bayId = 'BAY-1';
+        }
     }
     authState = { token, userId, username, role, fullName, email, bayId };
     if (bayId) {
@@ -1727,10 +1782,8 @@ function openCompleteModal(bookingId, vehicleId) {
     
     const techInput = document.getElementById('modal-tech-id');
     if (techInput) {
-        let techId = 4;
-        if (authState.bayId === 'BAY-2' || (authState.email && authState.email.includes('marcus'))) techId = 5;
-        else if (authState.bayId === 'BAY-3' || (authState.email && authState.email.includes('david'))) techId = 6;
-        techInput.value = techId;
+        const found = REQUIRED_TECHNICIANS.find(t => t.email.toLowerCase() === (authState.email || '').toLowerCase());
+        techInput.value = found ? found.id : (authState.userId || 4);
     }
 
     const techName = authState.fullName || 'Lead Technician';
