@@ -1448,11 +1448,20 @@ function renderBookings(list) {
             `;
         }
 
+        const techMap = {
+            'BAY-1': 'Alex Mercer (Master Tech)',
+            'BAY-2': 'Marcus Vance (Sr. Tech)',
+            'BAY-3': 'David Chen (Diagnostics)',
+            'BAY-4': 'Alex Mercer (Master Tech)'
+        };
+        const assignedTech = b.technicianName || techMap[b.bayId] || 'Alex Mercer (Lead Tech)';
+
         tr.innerHTML = `
             <td><strong>#${b.bookingId || b.id}</strong></td>
             <td><strong style="color: #fff;">${b.vehicleId}</strong></td>
             <td>${b.serviceDate}</td>
             <td><span class="badge-tag bay">${b.bayId}</span></td>
+            <td><span class="badge-tag info" style="font-size: 0.78rem; display: inline-flex; align-items: center; gap: 0.35rem;"><svg class="svg-icon xs" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> ${assignedTech}</span></td>
             <td>${b.serviceType}</td>
             <td><span class="badge-tag ${statusClass}">${b.status}</span></td>
             <td>${actionBtn}</td>

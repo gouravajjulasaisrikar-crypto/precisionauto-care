@@ -74,8 +74,22 @@ public class BookingService {
                 request.getServiceType(),
                 request.getNotes()
         );
+        String assignedTech = (request.getTechnicianName() != null && !request.getTechnicianName().isBlank())
+                ? request.getTechnicianName()
+                : getAssignedTechnician(targetBay);
+        booking.setTechnicianName(assignedTech);
 
         return bookingRepository.save(booking);
+    }
+
+    public static String getAssignedTechnician(String bayId) {
+        if (bayId == null) return "Alex Mercer (Master Tech)";
+        return switch (bayId.trim().toUpperCase()) {
+            case "BAY-1" -> "Alex Mercer (Master Tech)";
+            case "BAY-2" -> "Marcus Vance (Sr. Tech)";
+            case "BAY-3" -> "David Chen (Diagnostics)";
+            default -> "Alex Mercer (Master Tech)";
+        };
     }
 
     public List<Booking> getAllBookings() {

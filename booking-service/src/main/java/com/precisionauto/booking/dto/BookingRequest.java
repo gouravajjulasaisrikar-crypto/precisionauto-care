@@ -20,6 +20,8 @@ public class BookingRequest {
 
     private String notes;
 
+    private String technicianName;
+
     public BookingRequest() {}
 
     public BookingRequest(Long userId, String vehicleId, String serviceDate, String bayId, String serviceType, String notes) {
@@ -77,5 +79,13 @@ public class BookingRequest {
 
     public void setNotes(String notes) {
         this.notes = notes;
+    }
+
+    public String getTechnicianName() {
+        return technicianName;
+    }
+
+    public void setTechnicianName(String technicianName) {
+        this.technicianName = technicianName;
     }
 }

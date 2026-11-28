@@ -32,6 +32,9 @@ public class Booking {
     @Column(name = "service_type")
     private String serviceType;
 
+    @Column(name = "technician_name")
+    private String technicianName = "Alex Mercer (Master Tech)";
+
     @NotNull
     @Column(name = "status", nullable = false)
     private String status; // CONFIRMED, IN_PROGRESS, COMPLETED, CANCELLED
@@ -104,6 +107,14 @@ public class Booking {
 
     public void setServiceType(String serviceType) {
         this.serviceType = serviceType;
+    }
+
+    public String getTechnicianName() {
+        return technicianName;
+    }
+
+    public void setTechnicianName(String technicianName) {
+        this.technicianName = technicianName;
     }
 
     public String getStatus() {
