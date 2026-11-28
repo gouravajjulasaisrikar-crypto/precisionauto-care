@@ -611,12 +611,23 @@
 
                     <!-- Bookings Table -->
                     <div class="glass-card full-col">
-                        <div class="glass-card-header">
-                            <h3>Active Garage Bookings</h3>
-                            <button class="btn-luxury btn-luxury-outline btn-sm" onclick="loadBookings()">
-                                <svg class="svg-icon sm spin-on-hover" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
-                                <span>Refresh</span>
-                            </button>
+                        <div class="glass-card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
+                            <div>
+                                <h3 id="bookings-table-title" style="margin: 0;">Active Garage Bookings</h3>
+                                <p id="bookings-table-subtitle" style="margin: 0.25rem 0 0; font-size: 0.8rem; color: var(--text-muted);">Real-time status of scheduled vehicle maintenance across bays</p>
+                            </div>
+                            <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
+                                <div id="bay-filter-controls" style="display: none; gap: 0.35rem; align-items: center;">
+                                    <button type="button" class="btn-luxury btn-luxury-outline btn-sm active" id="btn-filter-bay-all" onclick="filterBookingsByBay('ALL')">All Bays</button>
+                                    <button type="button" class="btn-luxury btn-luxury-outline btn-sm" id="btn-filter-bay-1" onclick="filterBookingsByBay('BAY-1')">Bay 1 (Alex)</button>
+                                    <button type="button" class="btn-luxury btn-luxury-outline btn-sm" id="btn-filter-bay-2" onclick="filterBookingsByBay('BAY-2')">Bay 2 (Marcus)</button>
+                                    <button type="button" class="btn-luxury btn-luxury-outline btn-sm" id="btn-filter-bay-3" onclick="filterBookingsByBay('BAY-3')">Bay 3 (David)</button>
+                                </div>
+                                <button class="btn-luxury btn-luxury-outline btn-sm" onclick="loadBookings()">
+                                    <svg class="svg-icon sm spin-on-hover" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                                    <span>Refresh</span>
+                                </button>
+                            </div>
                         </div>
                         <div class="table-responsive">
                             <table class="luxury-table">

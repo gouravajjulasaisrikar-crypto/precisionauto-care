@@ -27,6 +27,7 @@ public class DataInitializer {
                         "Priority maintenance for delivery fleet"
                 );
                 b1.setStatus("IN_PROGRESS");
+                b1.setTechnicianName("Alex Mercer (Master Tech)");
                 repository.save(b1);
 
                 Booking b2 = new Booking(
@@ -38,7 +39,32 @@ public class DataInitializer {
                         "Driver reported high-speed pulsation"
                 );
                 b2.setStatus("CONFIRMED");
+                b2.setTechnicianName("Marcus Vance (Sr. Tech)");
                 repository.save(b2);
+
+                Booking b3 = new Booking(
+                        3L,
+                        "FLT-303",
+                        today + " 11:30",
+                        "BAY-3",
+                        "Multi-Point Electrical Diagnostics & ECU Tuning",
+                        "Engine check light and sensor intermittent error"
+                );
+                b3.setStatus("IN_PROGRESS");
+                b3.setTechnicianName("David Chen (Diagnostics Specialist)");
+                repository.save(b3);
+
+                Booking b4 = new Booking(
+                        3L,
+                        "FLT-404",
+                        tomorrow + " 09:00",
+                        "BAY-3",
+                        "Hybrid Battery Health & Telematics Calibration",
+                        "Scheduled diagnostic check for fleet hybrid battery"
+                );
+                b4.setStatus("CONFIRMED");
+                b4.setTechnicianName("David Chen (Diagnostics Specialist)");
+                repository.save(b4);
             }
         };
     }

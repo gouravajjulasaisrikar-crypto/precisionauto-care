@@ -1410,19 +1410,33 @@ function saveStoredBills(bills) {
     } catch (e) {}
 }
 
+let activeBayFilter = 'ALL';
+
 const SEED_BOOKINGS = [
-    { bookingId: 1, vehicleId: 'FLT-101', serviceDate: '2026-10-15 10:00', bayId: 'BAY-1', serviceType: 'Fleet Preventive Inspection', status: 'IN_PROGRESS' },
-    { bookingId: 2, vehicleId: 'FLT-202', serviceDate: '2026-10-16 14:00', bayId: 'BAY-2', serviceType: 'Brake Rotor Resurfacing', status: 'CONFIRMED' }
+    { bookingId: 1, vehicleId: 'FLT-101', serviceDate: '2026-11-28 10:00', bayId: 'BAY-1', technicianName: 'Alex Mercer (Master Tech)', serviceType: 'Fleet Preventive Inspection', status: 'IN_PROGRESS' },
+    { bookingId: 2, vehicleId: 'FLT-202', serviceDate: '2026-11-29 14:00', bayId: 'BAY-2', technicianName: 'Marcus Vance (Sr. Tech)', serviceType: 'Brake Rotor Resurfacing', status: 'CONFIRMED' },
+    { bookingId: 3, vehicleId: 'FLT-303', serviceDate: '2026-11-28 11:30', bayId: 'BAY-3', technicianName: 'David Chen (Diagnostics Specialist)', serviceType: 'Multi-Point Electrical Diagnostics & ECU Tuning', status: 'IN_PROGRESS' },
+    { bookingId: 4, vehicleId: 'FLT-404', serviceDate: '2026-11-29 09:00', bayId: 'BAY-3', technicianName: 'David Chen (Diagnostics Specialist)', serviceType: 'Hybrid Battery Health & Telematics Calibration', status: 'CONFIRMED' },
+    { bookingId: 5, vehicleId: 'FLT-505', serviceDate: '2026-11-29 16:30', bayId: 'BAY-1', technicianName: 'Alex Mercer (Master Tech)', serviceType: 'Transmission Hydraulic Diagnostic & Flush', status: 'CONFIRMED' }
 ];
 
 function getStoredBookings() {
     try {
         const raw = localStorage.getItem('pa_persistent_bookings');
         if (raw) {
-            const parsed = JSON.parse(raw);
-            if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+            let parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+                // Ensure all seed bookings (including BAY-3 David Chen) exist in local storage
+                const hasBay3 = parsed.some(b => b.bayId === 'BAY-3');
+                if (!hasBay3) {
+                    SEED_BOOKINGS.filter(s => s.bayId === 'BAY-3').forEach(s => parsed.push(s));
+                    localStorage.setItem('pa_persistent_bookings', JSON.stringify(parsed));
+                }
+                return parsed;
+            }
         }
     } catch (e) {}
+    localStorage.setItem('pa_persistent_bookings', JSON.stringify(SEED_BOOKINGS));
     return [...SEED_BOOKINGS];
 }
 
@@ -1434,7 +1448,8 @@ function saveStoredBookings(bookings) {
 
 const SEED_RECORDS = [
     { recordId: 1, vehicleId: 'FLT-101', serviceDetails: '50,000 km Major Maintenance: Engine oil replacement, transmission fluid flush, brake pad replacement, multi-point safety inspection.', partsReplaced: 'OEM Brake Pads (Front), Mobil 1 5W-30 Synthetic Oil, Oil Filter', servicedAt: '2026-08-10T10:00:00' },
-    { recordId: 2, vehicleId: 'FLT-101', serviceDetails: 'Tire Rotation & Digital Wheel Alignment: Front-to-rear rotation, camber and toe angle calibration.', partsReplaced: 'Wheel Balance Weights', servicedAt: '2026-09-05T14:30:00' }
+    { recordId: 2, vehicleId: 'FLT-101', serviceDetails: 'Tire Rotation & Digital Wheel Alignment: Front-to-rear rotation, camber and toe angle calibration.', partsReplaced: 'Wheel Balance Weights', servicedAt: '2026-09-05T14:30:00' },
+    { recordId: 3, vehicleId: 'FLT-303', serviceDetails: 'Full ECU Scan & High-Voltage Relay Diagnostics: Replaced damaged sensor wiring loom and cleared DTC codes.', partsReplaced: 'OEM High-Voltage Relay, Sensor Wiring Harness', servicedAt: '2026-11-20T11:00:00' }
 ];
 
 function getStoredRecords() {
@@ -1469,6 +1484,10 @@ async function loadBookings() {
     let finalBookings = [];
     if (backendBookings && Array.isArray(backendBookings) && backendBookings.length > 0) {
         finalBookings = backendBookings;
+        // Merge in any missing seed bays (such as BAY-3) if backend had earlier seed
+        if (!finalBookings.some(b => b.bayId === 'BAY-3')) {
+            SEED_BOOKINGS.filter(s => s.bayId === 'BAY-3').forEach(s => finalBookings.push(s));
+        }
         saveStoredBookings(finalBookings);
     } else {
         finalBookings = getStoredBookings();
@@ -1477,17 +1496,72 @@ async function loadBookings() {
     renderBookings(finalBookings);
 }
 
+function filterBookingsByBay(bayId) {
+    activeBayFilter = bayId;
+    document.querySelectorAll('#bay-filter-controls button').forEach(b => b.classList.remove('active'));
+    const btnId = bayId === 'ALL' ? 'btn-filter-bay-all' : `btn-filter-${bayId.toLowerCase()}`;
+    const btn = document.getElementById(btnId);
+    if (btn) btn.classList.add('active');
+    loadBookings();
+}
+
 function renderBookings(list) {
     const tbody = document.getElementById('bookings-table-body');
+    const titleEl = document.getElementById('bookings-table-title');
+    const subtitleEl = document.getElementById('bookings-table-subtitle');
+    const bayControls = document.getElementById('bay-filter-controls');
     if (!tbody) return;
     tbody.innerHTML = '';
 
-    if (!list || list.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" class="text-center" style="padding: 2rem;">No active bookings found. Schedule one above!</td></tr>';
+    const isTech = (authState.role === 'ROLE_TECHNICIAN');
+    const isAdmin = (authState.role === 'ROLE_ADMIN');
+    const myBay = authState.bayId || 'BAY-1';
+
+    let displayList = Array.isArray(list) ? [...list] : [];
+
+    const techNames = {
+        'BAY-1': 'Alex Mercer (Master Tech)',
+        'BAY-2': 'Marcus Vance (Sr. Tech)',
+        'BAY-3': 'David Chen (Diagnostics Specialist)'
+    };
+
+    if (isTech) {
+        // STRICT ENFORCEMENT: Technicians ONLY see and complete their own bay's work!
+        displayList = displayList.filter(b => b.bayId === myBay);
+
+        const currentTechName = authState.fullName || techNames[myBay] || 'Technician';
+
+        if (titleEl) {
+            titleEl.innerHTML = `Active Service Bay Queue &mdash; <span class="badge-tag bay" style="font-size: 0.85rem; vertical-align: middle;">${myBay}</span>`;
+        }
+        if (subtitleEl) {
+            subtitleEl.innerHTML = `Exclusively showing vehicle repair tasks assigned to <strong>${currentTechName}</strong> on <strong>${myBay}</strong>`;
+        }
+        if (bayControls) bayControls.style.display = 'none';
+    } else {
+        if (titleEl) titleEl.textContent = 'Active Garage Bookings';
+        if (subtitleEl) subtitleEl.textContent = 'Real-time status of scheduled vehicle maintenance across bays';
+        if (bayControls) {
+            if (isAdmin) {
+                bayControls.style.display = 'inline-flex';
+                if (activeBayFilter && activeBayFilter !== 'ALL') {
+                    displayList = displayList.filter(b => b.bayId === activeBayFilter);
+                }
+            } else {
+                bayControls.style.display = 'none';
+            }
+        }
+    }
+
+    if (!displayList || displayList.length === 0) {
+        const emptyMsg = isTech
+            ? `No pending service jobs currently queued in ${myBay}. All vehicles assigned to ${techNames[myBay] || myBay} are up to date!`
+            : 'No active bookings found.';
+        tbody.innerHTML = `<tr><td colspan="8" class="text-center" style="padding: 2.5rem; color: var(--text-muted);"><svg class="svg-icon lg" style="margin-bottom: 0.5rem; opacity: 0.5;" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg><br><strong>Queue Clear:</strong> ${emptyMsg}</td></tr>`;
         return;
     }
 
-    list.forEach(b => {
+    displayList.forEach(b => {
         const tr = document.createElement('tr');
         const isCompleted = b.status === 'COMPLETED';
         const isCancelled = b.status === 'CANCELLED';
@@ -1496,20 +1570,21 @@ function renderBookings(list) {
         let actionBtn = `<span class="badge-tag ${statusClass}">${b.status}</span>`;
         if (!isCompleted && !isCancelled) {
             let btns = '';
-            // Only Lead Technician and Garage Admin can Complete Job (CRUD: Update)
-            if (authState.role === 'ROLE_TECHNICIAN' || authState.role === 'ROLE_ADMIN') {
+            // Only Technician assigned to THIS bay and Garage Admin can Complete Job (CRUD: Update)
+            const canComplete = (isAdmin || (isTech && b.bayId === myBay));
+            if (canComplete) {
                 btns += `<button class="btn-luxury btn-luxury-primary btn-sm" onclick="openCompleteModal(${b.bookingId || b.id}, '${b.vehicleId}')">Complete Job</button> `;
             }
             // Fleet Customer and Garage Admin can Cancel Booking (CRUD: Update status)
-            if (authState.role === 'ROLE_CUSTOMER' || authState.role === 'ROLE_ADMIN') {
+            if (authState.role === 'ROLE_CUSTOMER' || isAdmin) {
                 btns += `<button class="btn-luxury btn-luxury-outline btn-sm" style="color: #f59e0b; border-color: rgba(245, 158, 11, 0.4);" onclick="cancelBooking(${b.bookingId || b.id})">Cancel</button> `;
             }
             // Admin or Customer can Delete Booking (CRUD: Delete)
-            if (authState.role === 'ROLE_ADMIN' || authState.role === 'ROLE_CUSTOMER') {
+            if (isAdmin || authState.role === 'ROLE_CUSTOMER') {
                 btns += `<button class="btn-luxury btn-luxury-outline btn-sm" style="color: #f87171; border-color: rgba(239, 68, 68, 0.4);" onclick="deleteBookingRecord(${b.bookingId || b.id})" title="Delete Booking (CRUD Delete verb)">Delete</button>`;
             }
             actionBtn = btns || `<span class="badge-tag ${statusClass}">${b.status}</span>`;
-        } else if (authState.role === 'ROLE_ADMIN') {
+        } else if (isAdmin) {
             actionBtn = `
                 <div style="display: flex; gap: 0.4rem; align-items: center;">
                     <span class="badge-tag ${statusClass}">${b.status}</span>
@@ -1525,7 +1600,7 @@ function renderBookings(list) {
             'BAY-4': 'Alex Mercer (Master Tech)'
         };
         const assignedTech = b.technicianName || techMap[b.bayId] || 'Alex Mercer (Lead Tech)';
-        const isMyBay = (authState.role === 'ROLE_TECHNICIAN' && authState.bayId === b.bayId);
+        const isMyBay = (isTech && myBay === b.bayId);
         const myBayBadge = isMyBay ? ' <span class="badge-tag success" style="font-size: 0.68rem; margin-left: 0.35rem;">Your Bay</span>' : '';
 
         tr.innerHTML = `
@@ -1636,6 +1711,16 @@ async function triggerCollisionSimulation() {
 
 // Complete Job Modal
 function openCompleteModal(bookingId, vehicleId) {
+    // Enforce station boundary: Technician can only complete jobs on their assigned station bay
+    if (authState.role === 'ROLE_TECHNICIAN') {
+        const stored = getStoredBookings();
+        const targetBooking = stored.find(b => (b.bookingId || b.id) == bookingId);
+        if (targetBooking && targetBooking.bayId !== authState.bayId) {
+            showToast('Station Restricted', `You can only complete jobs assigned to your station (${authState.bayId}).`, 'error');
+            return;
+        }
+    }
+
     document.getElementById('modal-booking-id').value = bookingId;
     const vInput = document.getElementById('modal-vehicle-id');
     if (vInput) vInput.value = vehicleId || 'FLT-101';
