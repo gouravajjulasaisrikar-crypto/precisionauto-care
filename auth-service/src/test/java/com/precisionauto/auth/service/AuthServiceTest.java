@@ -50,11 +50,11 @@ public class AuthServiceTest {
     @Test
     @DisplayName("Should successfully register new user and return JWT token")
     void testRegister_Success() {
-        RegisterRequest request = new RegisterRequest("johndoe", "plain_pwd", "john@precisionauto.com", "John Doe", Role.ROLE_CUSTOMER);
+        RegisterRequest request = new RegisterRequest("johndoe", "SecurePass1", "john@precisionauto.com", "John Doe", Role.ROLE_CUSTOMER);
 
         when(userRepository.existsByUsername("johndoe")).thenReturn(false);
         when(userRepository.existsByEmail("john@precisionauto.com")).thenReturn(false);
-        when(passwordEncoder.encode("plain_pwd")).thenReturn("hashed_pwd");
+        when(passwordEncoder.encode("SecurePass1")).thenReturn("hashed_pwd");
         when(userRepository.save(any(User.class))).thenReturn(sampleUser);
         when(jwtTokenProvider.generateToken(any(), anyString(), anyString(), anyString(), anyString()))
                 .thenReturn("mocked.jwt.token");
@@ -71,11 +71,35 @@ public class AuthServiceTest {
     @Test
     @DisplayName("Should throw IllegalArgumentException if username already exists during registration")
     void testRegister_DuplicateUsername() {
-        RegisterRequest request = new RegisterRequest("johndoe", "plain_pwd", "john@precisionauto.com", "John Doe", Role.ROLE_CUSTOMER);
+        RegisterRequest request = new RegisterRequest("johndoe", "SecurePass1", "john@precisionauto.com", "John Doe", Role.ROLE_CUSTOMER);
         when(userRepository.existsByUsername("johndoe")).thenReturn(true);
 
         assertThrows(IllegalArgumentException.class, () -> authService.register(request));
         verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    @DisplayName("Should reject registration if full name contains numbers")
+    void testRegister_FullNameWithNumbers() {
+        RegisterRequest request = new RegisterRequest("johndoe", "SecurePass1", "john@precisionauto.com", "John123 Doe", Role.ROLE_CUSTOMER);
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () -> authService.register(request));
+        assertTrue(ex.getMessage().contains("Full name must contain only alphabets"));
+    }
+
+    @Test
+    @DisplayName("Should reject registration if password lacks uppercase letter")
+    void testRegister_PasswordWithoutUppercase() {
+        RegisterRequest request = new RegisterRequest("johndoe", "lowercaseonly", "john@precisionauto.com", "John Doe", Role.ROLE_CUSTOMER);
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () -> authService.register(request));
+        assertTrue(ex.getMessage().contains("both uppercase and lowercase"));
+    }
+
+    @Test
+    @DisplayName("Should reject registration if password is under 6 characters")
+    void testRegister_PasswordTooShort() {
+        RegisterRequest request = new RegisterRequest("johndoe", "Pass", "john@precisionauto.com", "John Doe", Role.ROLE_CUSTOMER);
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () -> authService.register(request));
+        assertTrue(ex.getMessage().contains("at least 6 characters"));
     }
 
     @Test

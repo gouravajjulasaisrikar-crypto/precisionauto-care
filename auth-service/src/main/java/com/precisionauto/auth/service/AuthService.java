@@ -55,6 +55,14 @@ public class AuthService {
     }
 
     public AuthResponse register(RegisterRequest request) {
+        if (request.getFullName() == null || !request.getFullName().matches("^[a-zA-Z\\s]+$")) {
+            throw new IllegalArgumentException("Full name must contain only alphabets and spaces");
+        }
+        if (request.getPassword() == null || request.getPassword().length() < 6 ||
+                !request.getPassword().matches(".*[A-Z].*") ||
+                !request.getPassword().matches(".*[a-z].*")) {
+            throw new IllegalArgumentException("Password must be at least 6 characters long and contain both uppercase and lowercase letters");
+        }
         if (userRepository.existsByUsername(request.getUsername())) {
             throw new IllegalArgumentException("Username is already taken");
         }

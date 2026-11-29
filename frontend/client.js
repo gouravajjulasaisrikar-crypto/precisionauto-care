@@ -644,17 +644,26 @@ function checkSignupPasswordsMatch() {
     }
     feedback.style.display = 'block';
 
+    const hasUpper = /[A-Z]/.test(p1);
+    const hasLower = /[a-z]/.test(p1);
+
     if (p1.length < 6) {
         msg.textContent = '• Password must be at least 6 characters.';
+        msg.style.color = '#f59e0b';
+    } else if (!hasUpper) {
+        msg.textContent = '• Password must contain at least one uppercase letter (A-Z).';
+        msg.style.color = '#f59e0b';
+    } else if (!hasLower) {
+        msg.textContent = '• Password must contain at least one lowercase letter (a-z).';
         msg.style.color = '#f59e0b';
     } else if (p2 && p1 !== p2) {
         msg.textContent = '• Passwords do not match.';
         msg.style.color = '#ef4444';
     } else if (p2 && p1 === p2) {
-        msg.textContent = '✓ Passwords match identically.';
+        msg.textContent = '✓ Secure format (6+ chars, uppercase & lowercase) & passwords match.';
         msg.style.color = '#10b981';
     } else {
-        msg.textContent = '✓ Password strength acceptable.';
+        msg.textContent = '✓ Valid format (6+ chars, Aa). Confirm your password below.';
         msg.style.color = '#38bdf8';
     }
 }
@@ -757,6 +766,14 @@ async function handleAuthSignUp(e) {
         return;
     }
 
+    // Strict alphabet validation: Letters and spaces only, no numbers or digits
+    const nameRegex = /^[a-zA-Z\s]+$/;
+    if (!nameRegex.test(fullName)) {
+        showToast('Invalid Name', 'Full Name must contain only alphabets (letters and spaces). Numbers are not allowed.', 'error');
+        document.getElementById('signup-fullname')?.focus();
+        return;
+    }
+
     if (!email || !email.includes('@') || !email.includes('.')) {
         showToast('Valid Email Required', 'Please enter a valid email address.', 'warning');
         document.getElementById('signup-email')?.focus();
@@ -765,6 +782,18 @@ async function handleAuthSignUp(e) {
 
     if (password.length < 6) {
         showToast('Password Too Short', 'Password must be at least 6 characters long.', 'warning');
+        document.getElementById('signup-password')?.focus();
+        return;
+    }
+
+    if (!/[A-Z]/.test(password)) {
+        showToast('Uppercase Letter Required', 'Password must contain at least one uppercase letter (A-Z).', 'warning');
+        document.getElementById('signup-password')?.focus();
+        return;
+    }
+
+    if (!/[a-z]/.test(password)) {
+        showToast('Lowercase Letter Required', 'Password must contain at least one lowercase letter (a-z).', 'warning');
         document.getElementById('signup-password')?.focus();
         return;
     }

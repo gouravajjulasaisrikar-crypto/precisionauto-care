@@ -4,12 +4,16 @@ import com.precisionauto.auth.entity.Role;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 
 public class RegisterRequest {
     @NotBlank
     private String username;
 
     @NotBlank
+    @Size(min = 6, message = "Password must be at least 6 characters")
+    @Pattern(regexp = "^(?=.*[a-z])(?=.*[A-Z]).{6,}$", message = "Password must be at least 6 characters long and contain both uppercase and lowercase letters")
     private String password;
 
     @NotBlank
@@ -17,6 +21,7 @@ public class RegisterRequest {
     private String email;
 
     @NotBlank
+    @Pattern(regexp = "^[a-zA-Z\\s]+$", message = "Full name must contain only alphabets and spaces")
     private String fullName;
 
     @NotNull

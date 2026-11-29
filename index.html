@@ -244,7 +244,16 @@
                                 <svg class="svg-icon sm" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
                                 <span>Full Name</span>
                             </label>
-                            <input type="text" id="signup-fullname" class="form-input" required placeholder="e.g. Sai Srikar" autocomplete="name">
+                            <input type="text" id="signup-fullname" class="form-input" required 
+                                   placeholder="e.g. Sai Srikar (alphabets only)" 
+                                   pattern="[a-zA-Z\s]+" 
+                                   title="Only alphabets and spaces are permitted. Numbers are not allowed." 
+                                   oninput="this.value = this.value.replace(/[^a-zA-Z\s]/g, '')" 
+                                   onkeydown="if(event.key >= '0' && event.key <= '9'){ event.preventDefault(); }"
+                                   autocomplete="name">
+                            <div style="font-size: 0.74rem; color: #94a3b8; margin-top: 0.25rem;">
+                                • Only alphabets permitted (numbers are strictly blocked)
+                            </div>
                         </div>
 
                         <div class="form-field">
@@ -257,9 +266,12 @@
 
                         <div class="form-row-2">
                             <div class="form-field">
-                                <label>Create Password</label>
+                                <label>Create Password <span style="font-size: 0.72rem; color: #38bdf8;">(6+ chars, Upper & Lowercase)</span></label>
                                 <div class="password-input-container">
-                                    <input type="password" id="signup-password" class="form-input" required placeholder="Min 6 characters..." oninput="checkSignupPasswordsMatch()" autocomplete="new-password">
+                                    <input type="password" id="signup-password" class="form-input" required 
+                                           placeholder="Min 6 chars (Upper & Lowercase)..." 
+                                           minlength="6"
+                                           oninput="checkSignupPasswordsMatch()" autocomplete="new-password">
                                     <button type="button" class="eye-toggle-btn" onclick="togglePasswordVisibility('signup-password')" title="Toggle visibility">
                                         <svg class="svg-icon eye-icon" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                                     </button>
